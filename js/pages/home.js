@@ -6,6 +6,7 @@ import { esc, short, daysLeft, fmtDate, randomFrom, ls, weekKey, pct } from "../
 import { isComp, PLANS } from "../lib/plans.js";
 import { avatar, hint, icon, skeleton } from "../ui.js";
 import { handleError } from "../net.js";
+import { canInstall, runInstall, showIosSteps } from "../install.js";
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 
@@ -53,6 +54,7 @@ export default async function home(ctx) {
     ${resume ? `<a class="item" href="#/quiz/${esc(resume.bankId)}/${esc(resume.setId)}?resume=1"><span class="tile">${icon("arrow")}</span><div class="grow"><strong>Continue where you left off</strong>
       <div class="meta">${esc(resume.title)} · question ${resume.i + 1} of ${resume.total}</div></div>${icon("chevron")}</a>` : ""}
     ${subCard}
+    <div class="card row" id="inst" hidden style="align-items:center;gap:12px"><span class="tile">${icon("arrow")}</span><div class="grow"><strong>Install the app</strong><div class="small muted">Opens faster, works on weak networks</div></div><button class="btn primary" id="instgo" type="button">Install</button></div>
     <section id="spons" class="stack-s" hidden></section>
     <section class="stack-s"><div class="row between"><h2 style="margin:0">Practise</h2><a href="#/practice" class="small">See all</a></div>
       <div id="banks">${skeleton(2)}</div>
@@ -61,6 +63,15 @@ export default async function home(ctx) {
     <a class="item" href="${esc(channelLink())}" target="_blank" rel="noopener"><span class="tile">${icon("bell")}</span><div class="grow"><strong>Follow our WhatsApp channel</strong><div class="meta">New banks, matches and tournaments first</div></div>${icon("chevron")}</a>
     ${hint("Your progress is saved automatically, even if your connection drops.", "check")}
   </div>`;
+
+  // "Install the app" card: only while the app isn't installed and the phone can install it. Appears if the phone offers installing a moment later.
+  const inst = ctx.view.querySelector("#inst");
+  const paintInst = () => { if (inst) inst.hidden = !canInstall(); };
+  const hideInst = () => { if (inst) inst.hidden = true; };
+  paintInst();
+  window.addEventListener("beforeinstallprompt", paintInst); window.addEventListener("appinstalled", hideInst);
+  ctx.onLeave?.(() => { window.removeEventListener("beforeinstallprompt", paintInst); window.removeEventListener("appinstalled", hideInst); });
+  ctx.view.querySelector("#instgo")?.addEventListener("click", async () => { if (window.__installPrompt) { if (await runInstall()) hideInst(); else paintInst(); } else showIosSteps(); });
 
   loadSponsors().then((items) => {
     const live = liveSponsors(items), host = ctx.view.querySelector("#spons");
