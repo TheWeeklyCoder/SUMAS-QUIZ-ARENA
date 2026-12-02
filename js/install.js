@@ -24,6 +24,14 @@ export async function runInstall() {
   try { await ev.prompt(); const c = await ev.userChoice; return c?.outcome === "accepted"; } catch { return false; }
 }
 
+/** The iPhone/iPad steps (there is no install button in Safari). */
+export function showIosSteps() {
+  const s = sheet(`<div class="stack"><p class="small muted" style="margin:0">Safari on iPhone has no install button, so add it by hand:</p>
+    <ol class="small" style="margin:0;padding-left:1.2em"><li>Tap the <strong>Share</strong> button at the bottom of Safari.</li><li>Choose <strong>Add to Home Screen</strong>.</li></ol>
+    <button class="btn primary block" data-ok>Got it</button></div>`, { title: "Install the app" });
+  s.el.querySelector("[data-ok]")?.addEventListener("click", s.close);
+}
+
 export function maybeShowInstall(path) {
   if (showing || !state.user || !state.profile || !state.termsOk || !myLevel()) return;
   if (QUIET.includes(path) || isFocus(path) || document.querySelector(".sheet-back")) return;
