@@ -1,6 +1,6 @@
 // Service worker: makes the app shell work offline. Firestore does its own offline caching.
 // Bump VERSION whenever you deploy changes, so installed apps pick up the new files.
-const VERSION = "sumas-v24";
+const VERSION = "sumas-v26";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/styles.css", "content/quotes.json",
   "fonts/poppins-regular.woff", "fonts/poppins-medium.woff", "fonts/poppins-bold.woff", "fonts/naira-regular.woff", "fonts/naira-medium.woff", "fonts/naira-bold.woff",
