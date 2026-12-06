@@ -9,6 +9,13 @@
 // u = { level, paid, free, admin }  (free = free access is switched on for everyone)
 export const RELEASES = [
   {
+    id: "2026-12-05", at: "2026-12-04", title: "New: library folders",
+    items: [
+      { icon: "folder", title: "Library folders", text: "Study materials are now sorted into folders by subject, and by lecturer inside each folder. Open the Study library and tap a folder.", show: () => true },
+      { icon: "shield", title: "Tidier admin (admin)", text: "Question banks now open and close in Banks & sets, and library documents can be filed under a subject and lecturer.", show: (u) => u.admin },
+    ],
+  },
+  {
     id: "2026-11-21", at: "2026-11-20", title: "New: study library and more",
     items: [
       { icon: "book", title: "Study library", text: "Read notes, summaries and past papers as PDFs right inside the app. Find it on Home. Subscribers read everything and some documents are free for all. Save a document on your phone to read it without data.", show: () => true },
