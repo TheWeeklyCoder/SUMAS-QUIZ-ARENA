@@ -2,7 +2,7 @@
 import { db, doc, getDoc } from "../firebase.js";
 import { state, isPaid } from "../state.js";
 import { loadLibrary } from "../data.js";
-import { visibleDocs, canRead, levelName, resolvePdfUrl, posKey, openError } from "../lib/library.js";
+import { visibleDocs, canRead, levelName, resolvePdfUrl, posKey, openError, buildFolders, inFolder } from "../lib/library.js";
 import { myLevel } from "../lib/levels.js";
 import { esc, ls, debounce } from "../lib/util.js";
 import { icon, skeleton, lockedCard, toast } from "../ui.js";
@@ -28,20 +28,41 @@ export default async function library(ctx) {
   }
   if (!ctx.alive()) return;
   const paid = isPaid(), lvl = myLevel() || 0, saved = savedMap(uid);
-  let level = lvl, q = "";
+  let level = lvl, q = "", folder = null, lect = undefined;   // folder = the subject folder that is open (its key), lect = one lecturer in it
+  const row = (d) => { const ok = canRead(d, paid);
+    return `<a class="item" href="${ok ? "#/read/" + esc(d.id) : "#/plans"}"><span class="tile ${ok ? "" : "gold"}">${icon(ok ? "book" : "lock")}</span><div class="grow" style="min-width:0"><strong>${esc(d.title)}</strong>
+      <div class="meta">${esc(levelName(d.level))}${d.pages ? ` · ${d.pages} page${d.pages === 1 ? "" : "s"}` : ""}${saved[d.id] ? " · Saved offline" : ""}${d.desc ? " · " + esc(d.desc) : ""}</div></div>
+      ${d.access === "free" ? '<span class="badge green">Free</span>' : ok ? "" : '<span class="badge gold">Subscribers</span>'}${icon("chevron")}</a>`; };
   const draw = () => {
     const shown = visibleDocs(items, { level, q });
+    const foldered = items.some((d) => d.subject);          // folders appear as soon as the admin has named one subject
+    const searching = !!q.trim();
+    let folders = foldered && !searching ? buildFolders(shown) : [];
+    if (folder !== null && !folders.some((f) => f.key === folder)) { folder = null; lect = undefined; }
+    const cur = folder !== null ? folders.find((f) => f.key === folder) : null;
+    let main;
+    if (cur) {
+      const docs = inFolder(shown, cur.key, lect);
+      const groups = cur.lecturers.filter((l) => lect === undefined || l.key === lect);
+      main = `<div class="row" style="gap:10px;align-items:center"><button class="btn small ghost" id="fall">&larr; All folders</button><h2 style="margin:0;min-width:0" class="grow">${esc(cur.name)}</h2></div>
+        ${cur.lecturers.length > 1 ? `<div class="chips" role="group" aria-label="Lecturer"><button class="chip" data-lc="" aria-pressed="${lect === undefined}">All lecturers</button>${cur.lecturers.map((l) => `<button class="chip" data-lc="${esc(l.key)}" aria-pressed="${lect === l.key}">${esc(l.name)} (${l.count})</button>`).join("")}</div>` : ""}
+        ${groups.map((l) => `<section class="stack-s">${cur.lecturers.length > 1 ? `<h3 class="lect-h">${esc(l.name)}</h3>` : ""}<div class="list">${inFolder(docs, cur.key, l.key).map(row).join("")}</div></section>`).join("")}`;
+    } else if (folders.length) {
+      main = `<div class="list">${folders.map((f) => `<button class="item folder-item" data-f="${esc(f.key)}" type="button"><span class="tile">${icon("folder")}</span><div class="grow" style="min-width:0;text-align:left"><strong>${esc(f.name)}</strong>
+        <div class="meta">${f.count} document${f.count === 1 ? "" : "s"}${f.lecturers.length > 1 || f.lecturers[0].key ? ` · ${f.lecturers.filter((l) => l.key).length} lecturer${f.lecturers.filter((l) => l.key).length === 1 ? "" : "s"}` : ""}</div></div>${icon("chevron")}</button>`).join("")}</div>`;
+    } else {
+      main = shown.length ? `<div class="list">${shown.map(row).join("")}</div>` : `<div class="card center"><p class="muted" style="margin:0">${items.length ? "No documents match." : "No documents yet. Check back soon."}</p></div>`;
+    }
     box.innerHTML = `<div class="stack">
       ${offlineList ? '<div class="notice warn" role="status">You\'re offline. Showing the documents saved on this phone.</div>' : ""}
       ${!paid ? `<div class="card gold row" style="gap:12px;align-items:flex-start"><span class="tile gold">${icon("lock")}</span><div class="grow"><strong>Reading is for subscribers</strong><div class="small muted">Free documents are marked below. <a href="#/plans">See plans</a></div></div></div>` : ""}
       ${items.length ? `<div class="chips" role="group" aria-label="Level"><button class="chip" data-l="${lvl}" aria-pressed="${level === lvl && !!lvl}">My level</button><button class="chip" data-l="0" aria-pressed="${level === 0}">All levels</button></div>
-        ${items.length > 6 ? '<input id="q" type="search" placeholder="Search documents" aria-label="Search documents" autocomplete="off">' : ""}` : ""}
-      ${shown.length ? `<div class="list">${shown.map((d) => { const ok = canRead(d, paid);
-        return `<a class="item" href="${ok ? "#/read/" + esc(d.id) : "#/plans"}"><span class="tile ${ok ? "" : "gold"}">${icon(ok ? "book" : "lock")}</span><div class="grow" style="min-width:0"><strong>${esc(d.title)}</strong>
-          <div class="meta">${esc(levelName(d.level))}${d.pages ? ` · ${d.pages} page${d.pages === 1 ? "" : "s"}` : ""}${saved[d.id] ? " · Saved offline" : ""}${d.desc ? " · " + esc(d.desc) : ""}</div></div>
-          ${d.access === "free" ? '<span class="badge green">Free</span>' : ok ? "" : '<span class="badge gold">Subscribers</span>'}${icon("chevron")}</a>`; }).join("")}</div>`
-        : `<div class="card center"><p class="muted" style="margin:0">${items.length ? "No documents match." : "No documents yet. Check back soon."}</p></div>`}</div>`;
+        ${items.length > 6 || foldered ? '<input id="q" type="search" placeholder="Search all documents" aria-label="Search documents" autocomplete="off">' : ""}` : ""}
+      ${main}</div>`;
     box.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { level = Number(b.dataset.l); draw(); }));
+    box.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { folder = b.dataset.f; lect = undefined; draw(); window.scrollTo({ top: 0 }); }));
+    box.querySelectorAll("[data-lc]").forEach((b) => (b.onclick = () => { lect = b.dataset.lc === "" ? undefined : b.dataset.lc; draw(); }));
+    const back = box.querySelector("#fall"); if (back) back.onclick = () => { folder = null; lect = undefined; draw(); };
     const qi = box.querySelector("#q"); if (qi) { qi.value = q; qi.oninput = debounce(() => { q = qi.value; const pos = qi.selectionStart; draw(); const n = box.querySelector("#q"); n?.focus(); try { n?.setSelectionRange(pos, pos); } catch {} }, 250); }
   };
   draw();
