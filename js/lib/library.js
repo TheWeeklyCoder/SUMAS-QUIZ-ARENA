@@ -28,8 +28,36 @@ export function cleanDoc(f, id, base) {
   const pages = Math.max(0, Math.min(5000, Math.floor(Number(f.pages) || 0)));
   // A file inside the app folder is stored as typed (content/pdf/x.pdf) so it still works if the app moves to another address.
   const url = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? abs : raw.replace(/\\/g, "/");
-  return { ok: true, url, meta: { title, desc, level, access: f.access === "free" ? "free" : "paid", pages } };
+  return { ok: true, url, meta: { title, desc, level, access: f.access === "free" ? "free" : "paid", pages, subject: cleanName(f.subject), lecturer: cleanName(f.lecturer) } };
 }
+
+/* ---- folders: a document belongs to a subject folder, and inside it to a lecturer (both optional, typed by the admin) ---- */
+/** A folder or lecturer name as typed: trimmed, single spaces, at most 50 letters. */
+export const cleanName = (v) => String(v || "").replace(/\s+/g, " ").trim().slice(0, 50);
+/** Names that differ only by capital letters or spaces are the same folder. */
+export const nameKey = (v) => cleanName(v).toLowerCase();
+export const NO_SUBJECT = "General";
+export const NO_LECTURER = "Other materials";
+
+/**
+ * The folders to show: one per subject (documents with no subject go to "General", always last), each with its document count
+ * and its lecturers. Names are shown the way the first document spelled them.
+ */
+export function buildFolders(docs) {
+  const map = new Map();
+  for (const d of docs || []) {
+    const k = nameKey(d.subject), f = map.get(k) || { key: k, name: k ? cleanName(d.subject) : NO_SUBJECT, count: 0, lects: new Map() };
+    f.count++;
+    const lk = nameKey(d.lecturer), l = f.lects.get(lk) || { key: lk, name: lk ? cleanName(d.lecturer) : NO_LECTURER, count: 0 };
+    l.count++; f.lects.set(lk, l); map.set(k, f);
+  }
+  const byName = (a, b) => (a.key === "" ? 1 : b.key === "" ? -1 : a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  return [...map.values()].sort(byName).map((f) => ({ key: f.key, name: f.name, count: f.count, lecturers: [...f.lects.values()].sort(byName) }));
+}
+/** Documents of one subject folder, optionally of one lecturer (pass undefined for all lecturers). */
+export const inFolder = (docs, subjectKey, lecturerKey) => (docs || []).filter((d) => nameKey(d.subject) === subjectKey && (lecturerKey === undefined || nameKey(d.lecturer) === lecturerKey));
+/** Existing subject or lecturer names, for the suggestions list when the admin types. */
+export const knownNames = (docs, field) => { const seen = new Map(); for (const d of docs || []) { const n = cleanName(d[field]); if (n && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n); } return [...seen.values()].sort((a, b) => a.localeCompare(b)); };
 
 export const newDocId = (title, rand = Math.random) => (slug(title) || "doc").slice(0, 40) + "-" + rand().toString(36).slice(2, 6);
 
