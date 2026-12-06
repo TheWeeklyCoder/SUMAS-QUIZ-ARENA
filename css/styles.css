@@ -431,3 +431,18 @@ details > summary { cursor: pointer; list-style: none; } details > summary::-web
 .rd-jump { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--card); border-top: 2px solid var(--br); }
 .rd-jump[hidden] { display: none; }
 .sponsor-row::-webkit-scrollbar { display: none; }
+
+/* library folders and collapsible banks (build 27) */
+.folder-item { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.lect-h { margin: 6px 2px 0; font-size: .95rem; color: var(--mu); text-transform: none; }
+.fold { padding: 0; overflow: hidden; }
+.fold > summary { display: flex; gap: 12px; align-items: center; padding: 14px 16px; min-height: 56px; cursor: pointer; }
+.fold > summary .caret { margin-left: auto; transition: transform .15s ease; color: var(--mu); flex: none; }
+.fold[open] > summary .caret { transform: rotate(90deg); }
+.fold > .fold-body { padding: 0 16px 16px; border-top: 2px solid var(--br); padding-top: 14px; }
+.fold-sub { border: 2px solid var(--br); border-radius: var(--radius); padding: 0; overflow: hidden; }
+.fold-sub > summary { display: flex; gap: 10px; align-items: center; padding: 10px 14px; min-height: 48px; cursor: pointer; font-weight: 800; }
+.fold-sub > summary .caret { margin-left: auto; transition: transform .15s ease; color: var(--mu); flex: none; }
+.fold-sub[open] > summary .caret { transform: rotate(90deg); }
+.fold-sub > .fold-body { padding: 0 12px 12px; }
+@media (prefers-reduced-motion: reduce) { .fold > summary .caret, .fold-sub > summary .caret { transition: none; } }
