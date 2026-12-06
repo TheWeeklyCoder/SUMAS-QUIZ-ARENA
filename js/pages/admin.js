@@ -12,7 +12,7 @@ import { parseSet, SAMPLE_JSON, SAMPLE_CSV, BLANK_CSV, addLog, setToRows, SET_CS
 import { fx } from "../lib/symbols.js";
 import { exportSet, setLocked, questionsSheet, convertExisting, logHTML, topicSummary, fetchSet } from "./admin-sets.js";
 import { ls, esc, naira, fmtDate, fmtDateTime, toMillis, dayKey, slug, debounce, downloadText, toCSV, csvEscape } from "../lib/util.js";
-import { avatar, badge, confirmBox, typedConfirm, sheet, skeleton, toast, copyText } from "../ui.js";
+import { avatar, badge, confirmBox, typedConfirm, sheet, skeleton, toast, copyText, icon } from "../ui.js";
 import { handleError } from "../net.js";
 import { invalidateBanks } from "../data.js";
 import { cacheDel } from "../cache.js";
@@ -223,11 +223,13 @@ async function usersTab(body, ctx) {
 }
 
 /* ============================ BANKS AND SETS ============================ */
+const bankOpen = new Set(); const bankSeen = new Set();   // which banks are open stays the same when the list reloads
 async function banksTab(body, ctx) {
   const snap = await getDocs(collection(db, "banks"));
   if (!ctx.alive()) return;
   const banks = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.title).localeCompare(String(b.title)));
-  const refresh = () => { invalidateBanks(); banksTab(body, ctx); };
+  const refresh = () => { body.querySelectorAll("details[data-b]").forEach((d) => (d.open ? bankOpen.add(d.dataset.b) : bankOpen.delete(d.dataset.b))); invalidateBanks(); banksTab(body, ctx); };
+  banks.forEach((b) => { if (!bankSeen.has(b.id)) { bankSeen.add(b.id); if (banks.length <= 2) bankOpen.add(b.id); } });   // a short list starts open; a long one starts closed
 
   const shortDate = (ms) => (ms ? fmtDate(ms) : "");
   body.innerHTML = `<div class="stack-l">
@@ -235,9 +237,13 @@ async function banksTab(body, ctx) {
       <p class="muted small" style="margin:0">Fill it in with Excel, Google Sheets or any text editor, then use "Upload set" on a bank. Columns: question, A to F (options), answer (a letter), topic, explanation, image (question image link), explanation_image (explanation image link), kind (normal or abstract). Every row needs question, at least options A and B, and answer.</p>
       <div class="row wrap"><button class="btn small primary" id="tplcsv">Download template with examples</button><button class="btn small ghost" id="tplblank">Download blank template</button></div></section>
     <div class="row between wrap"><p class="muted" style="margin:0">${banks.length} bank${banks.length === 1 ? "" : "s"}</p><span class="row wrap"><button class="btn small ghost" id="conv">Convert symbols in existing questions</button><button class="btn primary small" id="new">New bank</button></span></div>
-    ${banks.length ? banks.map((b) => `<section class="card stack-s" data-b="${esc(b.id)}">
-      <div class="row between wrap"><div><h2 style="margin:0">${esc(b.title)}</h2><p class="muted small" style="margin:0">${levelLabel(bankLevel(b))} · ${esc(b.topic || "No topic")} · v${b.version || 1} · taster: ${b.tasterCount ? `${b.tasterCount} questions` : "not built"}</p></div>
-        <span class="row wrap"><button class="btn small" data-act="edit">Edit</button><button class="btn small" data-act="taster">Rebuild taster</button><button class="btn small" data-act="manual">Add questions by hand</button><button class="btn small primary" data-act="upload">Upload set</button></span></div>
+    ${banks.length > 3 ? `<input id="bq" type="search" placeholder="Search banks" aria-label="Search banks" autocomplete="off">` : ""}
+    ${banks.length ? `<div class="row wrap" style="gap:8px"><button class="btn small ghost" id="bxa">Open all</button><button class="btn small ghost" id="bca">Close all</button></div>` : ""}
+    ${banks.length ? banks.map((b) => `<details class="card fold" data-b="${esc(b.id)}" ${bankOpen.has(b.id) ? "open" : ""}>
+      <summary><div style="min-width:0"><h2 style="margin:0">${esc(b.title)}</h2><p class="muted small" style="margin:0">${levelLabel(bankLevel(b))} · ${esc(b.topic || "No topic")} · ${(b.sets || []).length} set${(b.sets || []).length === 1 ? "" : "s"} · v${b.version || 1}</p></div><span class="caret">${icon("chevron")}</span></summary>
+      <div class="fold-body stack-s">
+      <p class="muted small" style="margin:0">Taster: ${b.tasterCount ? `${b.tasterCount} questions` : "not built"}</p>
+      <div class="row wrap"><button class="btn small" data-act="edit">Edit</button><button class="btn small" data-act="taster">Rebuild taster</button><button class="btn small" data-act="manual">Add questions by hand</button><button class="btn small primary" data-act="upload">Upload set</button></div>
       ${(b.sets || []).length ? `<div class="list">${b.sets.map((s) => `<div class="item" style="flex-wrap:wrap"><div class="grow"><strong>${esc(s.title)}</strong> ${s.locked ? badge("Locked", "red") : ""}
           <div class="meta">${s.count} questions${s.abstract ? ` (${s.abstract} abstract)` : ""} · v${s.version}${s.addedAt ? ` · added ${shortDate(s.addedAt)}` : ""}${s.updatedAt && s.updatedAt !== s.addedAt ? ` · updated ${shortDate(s.updatedAt)}` : ""}</div></div>
         <span class="row wrap" style="gap:6px"><button class="btn small ghost" data-act="qs" data-s="${esc(s.id)}">Questions</button><button class="btn small ghost" data-act="export" data-s="${esc(s.id)}">Export</button>
@@ -245,7 +251,7 @@ async function banksTab(body, ctx) {
         <button class="btn small ghost" data-act="replace" data-s="${esc(s.id)}">Replace</button><button class="btn small danger" data-act="delset" data-s="${esc(s.id)}">Delete</button></span></div>`).join("")}</div>`
         : '<p class="muted small" style="margin:0">No sets yet. Upload your first set.</p>'}
       <details class="log"><summary class="small" style="font-weight:800">Update log (${(b.log || []).length})</summary><div style="margin-top:10px" data-log>${logHTML(b)}</div></details>
-      ${(b.sets || []).length ? '<button class="linkbtn small danger" data-act="delall" style="color:var(--danger);align-self:flex-start">Delete all questions in this bank</button>' : '<button class="linkbtn small danger" data-act="delbank" style="color:var(--danger);align-self:flex-start">Delete this bank</button>'}</section>`).join("")
+      ${(b.sets || []).length ? '<button class="linkbtn small danger" data-act="delall" style="color:var(--danger);align-self:flex-start">Delete all questions in this bank</button>' : '<button class="linkbtn small danger" data-act="delbank" style="color:var(--danger);align-self:flex-start">Delete this bank</button>'}</div></details>`).join("")
       : '<div class="card center stack"><p class="muted">Create your first question bank, then upload sets into it.</p></div>'}</div>`;
 
   body.querySelector("#new").onclick = () => bankForm(null);
@@ -257,6 +263,10 @@ async function banksTab(body, ctx) {
     try { const r = await convertExisting(banks, buildTaster, (n) => { btn.textContent = `Checking set ${n}...`; }); toast(r.sets ? `Converted ${r.fields} fields in ${r.sets} set${r.sets === 1 ? "" : "s"}` : "Nothing needed converting", "good"); refresh(); }
     catch (e) { btn.disabled = false; btn.textContent = "Convert symbols in existing questions"; fail(e); }
   };
+  const setAll = (on) => body.querySelectorAll("details[data-b]").forEach((d) => { d.open = on; on ? bankOpen.add(d.dataset.b) : bankOpen.delete(d.dataset.b); });
+  body.querySelector("#bxa")?.addEventListener("click", () => setAll(true)); body.querySelector("#bca")?.addEventListener("click", () => setAll(false));
+  body.querySelectorAll("details[data-b]").forEach((d) => d.addEventListener("toggle", () => (d.open ? bankOpen.add(d.dataset.b) : bankOpen.delete(d.dataset.b))));
+  const bq = body.querySelector("#bq"); if (bq) bq.oninput = () => { const t = bq.value.trim().toLowerCase(); body.querySelectorAll("details[data-b]").forEach((d) => { const b = banks.find((x) => x.id === d.dataset.b); d.hidden = !!t && !`${b.title} ${b.topic || ""}`.toLowerCase().includes(t); }); };
   body.querySelectorAll("[data-b]").forEach((sec) => {
     const bank = banks.find((b) => b.id === sec.dataset.b);
     sec.querySelectorAll("[data-act]").forEach((btn) => (btn.onclick = () => {
