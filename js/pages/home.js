@@ -38,7 +38,7 @@ export default async function home(ctx) {
       ${d <= 3 ? '<a class="btn gold small" href="#/plans" style="align-self:flex-start">Renew</a>' : ""}</div>`;
   } else {
     subCard = `<div class="card gold stack-s"><div class="row" style="gap:12px"><span class="tile gold">${icon("lock")}</span><strong>You're on the free plan</strong></div>
-      <p class="small muted" style="margin:0">Try the first ${state.settings?.freeCount || 10} questions of every bank. Subscribe for full banks, ranks and group matches.</p>
+      <p class="small muted" style="margin:0">Try the first ${state.settings?.freeCount || 20} questions of every bank. Subscribe for full banks, ranks and group matches.</p>
       <a class="btn gold small" href="#/plans" style="align-self:flex-start">See plans</a>
       ${state.sub ? `<p class="small muted" style="margin:0">Your last subscription ended on ${fmtDate(state.sub.expiresAt)}.</p>` : ""}</div>`;
   }

@@ -449,7 +449,7 @@ async function settingsTab(body, ctx) {
       <label>Account number<input name="accountNumber" inputmode="numeric" value="${esc(app.accountNumber || "")}"></label></section>
     <section class="card stack"><h2>General</h2>
       <label>WhatsApp number (no + sign)<input name="whatsappNumber" inputmode="numeric" value="${esc(app.whatsappNumber || "2349155852375")}"></label>
-      <label>Free taster size (questions per bank)<input name="freeCount" type="number" min="1" max="50" value="${app.freeCount || 10}"></label>
+      <label>Free taster size (questions per bank)<input name="freeCount" type="number" min="1" max="50" value="${app.freeCount || 20}"></label>
       <label>Minimum players per group match<input name="minPlayers" type="number" min="2" max="60" value="${app.minPlayers || 10}"></label>
       <label>Maximum players per group match<input name="maxPlayers" type="number" min="2" max="60" value="${app.maxPlayers || 40}"></label>
       <label>Extend a short match by (minutes)<input name="extendMinutes" type="number" min="1" max="30" value="${app.extendMinutes || 5}"></label>
@@ -464,7 +464,7 @@ async function settingsTab(body, ctx) {
     const f = e.target, v = (n) => f.elements[n].value.trim();
     const newPlans = { v: 2 }; for (const k of PLAN_KEYS) { const n = Number(v("p_" + k)); if (n > 0) newPlans[k] = n; }
     const newApp = { bankName: v("bankName"), accountName: v("accountName"), accountNumber: v("accountNumber"), whatsappNumber: v("whatsappNumber").replace(/\D/g, "") || "2349155852375",
-      freeCount: Math.max(1, Math.min(50, Number(v("freeCount")) || 10)), supportHours: v("supportHours"), activityFeedEnabled: f.elements.activityFeedEnabled.checked,
+      freeCount: Math.max(1, Math.min(50, Number(v("freeCount")) || 20)), supportHours: v("supportHours"), activityFeedEnabled: f.elements.activityFeedEnabled.checked,
       maxPlayers: Math.max(2, Math.min(60, Number(v("maxPlayers")) || 40)), minPlayers: Math.max(2, Math.min(Math.max(2, Math.min(60, Number(v("maxPlayers")) || 40)), Number(v("minPlayers")) || 10)),   // never above the maximum, or no match could start
       extendMinutes: Math.max(1, Math.min(30, Number(v("extendMinutes")) || 5)),
       matchMinutes: Math.max(5, Math.min(90, Number(v("matchMinutes")) || 20)), activityEveryMin: Math.max(5, Math.min(60, Number(v("activityEveryMin")) || 5)), sessionLogsEnabled: f.elements.sessionLogsEnabled.checked };
