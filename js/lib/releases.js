@@ -9,6 +9,12 @@
 // u = { level, paid, free, admin }  (free = free access is switched on for everyone)
 export const RELEASES = [
   {
+    id: "2026-12-16", at: "2026-12-15", title: "New: calculator",
+    items: [
+      { icon: "calc", title: "Calculator", text: "A simple calculator for maths, chemistry and physics questions. Open it from Home, or from the calculator button above a question in a practice quiz.", show: () => true },
+    ],
+  },
+  {
     id: "2026-12-05", at: "2026-12-04", title: "New: library folders",
     items: [
       { icon: "folder", title: "Library folders", text: "Study materials are now sorted into folders by subject, and by lecturer inside each folder. Open the Study library and tap a folder.", show: () => true },
