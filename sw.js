@@ -1,10 +1,10 @@
 // Service worker: makes the app shell work offline. Firestore does its own offline caching.
 // Bump VERSION whenever you deploy changes, so installed apps pick up the new files.
-const VERSION = "sumas-v26";
+const VERSION = "sumas-v28";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/styles.css", "content/quotes.json",
   "fonts/poppins-regular.woff", "fonts/poppins-medium.woff", "fonts/poppins-bold.woff", "fonts/naira-regular.woff", "fonts/naira-medium.woff", "fonts/naira-bold.woff",
-  "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "js/errors.js", "js/notify.js", "js/version.js", "js/update.js", "js/whatsnew.js", "js/lib/levels.js", "js/lib/releases.js", "js/pages/level.js", "js/pages/admin-update.js", "js/affiliate.js", "js/lib/affiliate.js", "js/pages/affiliate.js", "js/pages/admin-affiliates.js", "js/pages/privacy.js", "js/email.js", "js/pdfreader.js", "js/pdfoffline.js", "js/install.js", "js/lib/installrules.js", "js/lib/library.js", "js/lib/revenue.js", "js/lib/sponsors.js", "js/pages/library.js", "js/pages/admin-library.js", "js/pages/admin-revenue.js", "js/pages/admin-sponsors.js", "js/pages/admin-email.js",
+  "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "js/errors.js", "js/notify.js", "js/version.js", "js/update.js", "js/whatsnew.js", "js/lib/levels.js", "js/lib/releases.js", "js/pages/level.js", "js/pages/admin-update.js", "js/affiliate.js", "js/lib/affiliate.js", "js/pages/affiliate.js", "js/pages/admin-affiliates.js", "js/pages/privacy.js", "js/email.js", "js/pdfreader.js", "js/pdfoffline.js", "js/install.js", "js/lib/installrules.js", "js/calculator.js", "js/lib/calc.js", "js/lib/library.js", "js/lib/revenue.js", "js/lib/sponsors.js", "js/pages/library.js", "js/pages/admin-library.js", "js/pages/admin-revenue.js", "js/pages/admin-sponsors.js", "js/pages/admin-email.js",
   "js/app.js", "js/auth.js", "js/cache.js", "js/config.js", "js/data.js", "js/firebase-config.js", "js/firebase.js", "js/imagetools.js",
   "js/net.js", "js/activity.js", "js/sessionlog.js", "js/theme.js", "js/router.js", "js/state.js", "js/terms.js", "js/ui.js", "js/tour.js", "js/avatars.js", "js/pages/admin-avatars.js", "js/pages/admin-quotes.js", "js/pages/admin-manual.js", "js/qview.js", "js/sound.js", "js/share.js", "js/lib/symbols.js", "js/pages/admin-sets.js",
   "js/lib/analyse.js", "js/lib/tournament.js", "js/lib/lobby.js", "js/lib/stats.js", "js/lib/parse.js", "js/lib/plans.js", "js/lib/quiz.js", "js/lib/util.js",
