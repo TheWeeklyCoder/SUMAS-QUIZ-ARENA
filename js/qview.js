@@ -16,9 +16,12 @@ export const topRow = ({ i, total, timerId = "timer", timerText = "0:00", exitLa
 export const progressBar = (answered, total) =>
   `<div class="qbar bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${answered}"><i style="width:${total ? (answered / total) * 100 : 0}%"></i></div>`;
 
-/** Small line above the question: where it comes from, and (optionally) the flag button. */
-export const subRow = (label, flag = null) =>
-  `<div class="sub"><span class="sub-l">${esc(label)}</span>${flag === null ? "" : `<button class="fb ${flag ? "on" : ""}" id="flag" aria-pressed="${flag}" aria-label="${flag ? "Remove flag" : "Flag this question to come back to it"}">${icon("flag")}</button>`}</div>`;
+/** Small line above the question: where it comes from, and (optionally) the flag button and an extra button (the calculator). */
+export const subRow = (label, flag = null, extra = "") =>
+  `<div class="sub"><span class="sub-l">${esc(label)}</span>${flag === null && !extra ? "" : `<span class="sub-r">${extra}${flag === null ? "" : `<button class="fb ${flag ? "on" : ""}" id="flag" aria-pressed="${flag}" aria-label="${flag ? "Remove flag" : "Flag this question to come back to it"}">${icon("flag")}</button>`}</span>`}</div>`;
+
+/** Calculator button for the line above the question (practice quizzes). Wire it with openCalculator. */
+export const calcButton = () => `<button class="fb calcbtn" id="calc" type="button" aria-label="Open calculator">${icon("calc")}</button>`;
 
 export const questionBlock = (it) =>
   `${it.image ? `<img class="qimg" src="${esc(optimizeImg(it.image))}" alt="Question image" loading="lazy">` : ""}<h2 class="qt">${esc(it.text)}</h2>`;

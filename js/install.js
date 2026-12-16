@@ -34,7 +34,7 @@ export function showIosSteps() {
 
 export function maybeShowInstall(path) {
   if (showing || !state.user || !state.profile || !state.termsOk || !myLevel()) return;
-  if (QUIET.includes(path) || isFocus(path) || document.querySelector(".sheet-back")) return;
+  if (QUIET.includes(path) || isFocus(path) || document.querySelector(".sheet-back, .calc-back")) return;
   if (Date.now() - STARTED < (window.__installDelayMs ?? 15000) || !canInstall()) return;            // let the student settle in first
   const key = "install_ask_" + state.user.uid;
   if (!installDue(ls(key))) return;

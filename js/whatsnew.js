@@ -26,7 +26,7 @@ export function pendingRelease(releases = RELEASES) {
 
 export function maybeShowWhatsNew(path) {
   if (showing || !state.user || !state.profile || !state.termsOk || !myLevel()) return;
-  if (QUIET.includes(path) || isFocus(path) || document.querySelector(".sheet-back")) return;
+  if (QUIET.includes(path) || isFocus(path) || document.querySelector(".sheet-back, .calc-back")) return;
   const r = pendingRelease(); if (!r) return;
   showing = true;
   ls("seen_release_" + state.user.uid, RELEASES[0].id);   // mark the newest as seen so older ones never queue up behind it
