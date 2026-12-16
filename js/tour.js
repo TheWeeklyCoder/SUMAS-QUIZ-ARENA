@@ -34,7 +34,7 @@ const ART = {
   // 2. Pick a bank: a bank page
   bank: () => `${topbar("Question bank", true)}
     <div class="stack-l" style="margin-top:8px"><header><h1 style="margin:0 0 4px">Human Anatomy</h1><p class="muted" style="margin:0">MBBS 200L</p></header>
-      <section class="stack-s"><h2>Free taster</h2><div class="item"><span class="tile gold">${icon("sparkle")}</span><div class="grow"><strong>Try the first 10 questions</strong><div class="meta">Free for everyone</div></div>${icon("chevron")}</div></section>
+      <section class="stack-s"><h2>Free taster</h2><div class="item"><span class="tile gold">${icon("sparkle")}</span><div class="grow"><strong>Try the first ${state.settings?.freeCount || 20} questions</strong><div class="meta">Free for everyone</div></div>${icon("chevron")}</div></section>
       <section class="stack-s"><h2>Full sets</h2><div class="list">
         <div class="item"><span class="tile">${icon("book")}</span><div class="grow"><strong>Anatomy Set 1</strong><div class="meta">100 questions · best 82%</div></div><span class="badge green">Done</span>${icon("chevron")}</div>
         <div class="item"><span class="tile">${icon("book")}</span><div class="grow"><strong>Anatomy Set 2</strong><div class="meta">100 questions</div></div>${icon("chevron")}</div></div></section></div>${navbar("Practice")}`,

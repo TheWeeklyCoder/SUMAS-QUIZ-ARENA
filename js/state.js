@@ -20,7 +20,7 @@ export const hasPaidSub = () => !!(state.sub && state.sub.expiresAt && state.sub
 /** Full access: a subscription, or Free for everyone is on. */
 export const isPaid = () => hasPaidSub() || freeForAll();
 export const whatsappNumber = () => state.settings?.whatsappNumber || "2349155852375";
-export const freeCount = () => Number(state.settings?.freeCount) || 10;
+export const freeCount = () => Number(state.settings?.freeCount) || 20;
 
 /** The WhatsApp channel students can follow. The admin can override it with settings/app.whatsappChannel. */
 export const channelLink = () => { const u = state.settings?.whatsappChannel; return typeof u === "string" && /^https:\/\/(whatsapp\.com|www\.whatsapp\.com)\//.test(u) ? u : "https://whatsapp.com/channel/0029Vb8uggM11ulWjo1JpC1v"; };
