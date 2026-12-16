@@ -7,6 +7,7 @@ import { isComp, PLANS } from "../lib/plans.js";
 import { avatar, hint, icon, skeleton } from "../ui.js";
 import { handleError } from "../net.js";
 import { canInstall, runInstall, showIosSteps } from "../install.js";
+import { openCalculator } from "../calculator.js";
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 
@@ -59,6 +60,7 @@ export default async function home(ctx) {
     <section class="stack-s"><div class="row between"><h2 style="margin:0">Practise</h2><a href="#/practice" class="small">See all</a></div>
       <div id="banks">${skeleton(2)}</div>
       ${last ? `<p class="small muted" style="margin:0">Last session: ${esc(last.title)}, ${last.score}/${last.total}</p>` : ""}</section>
+    <button class="item" id="calcbtn" type="button"><span class="tile">${icon("calc")}</span><div class="grow"><strong>Calculator</strong><div class="meta">For maths, chemistry and physics</div></div>${icon("chevron")}</button>
     <a class="item" href="#/library"><span class="tile">${icon("book")}</span><div class="grow"><strong>Study library</strong><div class="meta">Notes and PDFs to read in the app</div></div>${icon("chevron")}</a>
     <a class="item" href="${esc(channelLink())}" target="_blank" rel="noopener"><span class="tile">${icon("bell")}</span><div class="grow"><strong>Follow our WhatsApp channel</strong><div class="meta">New banks, matches and tournaments first</div></div>${icon("chevron")}</a>
     ${hint("Your progress is saved automatically, even if your connection drops.", "check")}
@@ -72,6 +74,8 @@ export default async function home(ctx) {
   window.addEventListener("beforeinstallprompt", paintInst); window.addEventListener("appinstalled", hideInst);
   ctx.onLeave?.(() => { window.removeEventListener("beforeinstallprompt", paintInst); window.removeEventListener("appinstalled", hideInst); });
   ctx.view.querySelector("#instgo")?.addEventListener("click", async () => { if (window.__installPrompt) { if (await runInstall()) hideInst(); else paintInst(); } else showIosSteps(); });
+
+  ctx.view.querySelector("#calcbtn")?.addEventListener("click", openCalculator);
 
   loadSponsors().then((items) => {
     const live = liveSponsors(items), host = ctx.view.querySelector("#spons");

@@ -10,7 +10,8 @@ import { prepareQuiz, grade, band, pickQuestions, topicCounts, kindCounts } from
 import { esc, short, quoteLine, fmtDur, ls, pct, randomFrom, fmtDate, downloadText, toCSV, dayKey } from "../lib/util.js";
 import { icon, ring, skeleton, confirmBox, lockedCard, hint, toast } from "../ui.js";
 import { handleError } from "../net.js";
-import { topRow, progressBar, subRow, questionBlock, optionButtons, dotsRow, navRow, bindDots, explainImage } from "../qview.js";
+import { topRow, progressBar, subRow, calcButton, questionBlock, optionButtons, dotsRow, navRow, bindDots, explainImage } from "../qview.js";
+import { openCalculator } from "../calculator.js";
 import { sfx, soundOn, setSound } from "../sound.js";
 import { shareResult, shareApp } from "../share.js";
 
@@ -159,7 +160,7 @@ export default async function quiz(ctx) {
     const it = items[i], picked = picks[i], practice = mode === "practice", reveal = practice && picked !== null;
     const answered = picks.filter((p) => p !== null).length;
     root.innerHTML = `<div class="qplay">${topRow({ i, total, timerText: fmtDur(elapsed()) })}${progressBar(answered, total)}
-      <div class="card qcard">${subRow(`${it.topic}${it.kind === "abstract" ? " · Abstract" : ""}${practice ? "" : " · Exam"}${retry ? " · retry" : ""}`, flags[i])}
+      <div class="card qcard">${subRow(`${it.topic}${it.kind === "abstract" ? " · Abstract" : ""}${practice ? "" : " · Exam"}${retry ? " · retry" : ""}`, flags[i], calcButton())}
         ${questionBlock(it)}${optionButtons(it, picked, reveal)}
         ${reveal ? `<div class="explain" aria-live="polite"><strong>${picked === it.correct ? "Correct." : "Not this time."}</strong>
           ${it.explanation ? `<div style="margin-top:6px">${esc(it.explanation)}</div>` : ""}${explainImage(it)}
@@ -170,6 +171,7 @@ export default async function quiz(ctx) {
       if (await confirmBox({ title: "Leave this quiz?", text: retry ? "Your retry won't be saved." : "Your progress is saved. You can continue later from the Home page.", okLabel: "Leave" })) go(`/practice/${bankId}`);
     };
     root.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => choose(+b.dataset.j)));
+    root.querySelector("#calc")?.addEventListener("click", openCalculator);
     root.querySelector("#flag")?.addEventListener("click", () => { flags[i] = !flags[i]; if (flags[i]) sfx.flag(); persist(); renderQ(); });
     root.querySelector("#prev").onclick = () => move(i - 1);
     root.querySelector("#next").onclick = () => (i + 1 < total ? move(i + 1) : finish());
