@@ -306,6 +306,8 @@ body:has(#view .qplay) { background: linear-gradient(#3b0f9e, #7a35f5) fixed; }
 .qcard .sub-l { min-width: 0; overflow-wrap: anywhere; }
 .fb { border: 0; background: none; color: #cbd2e1; cursor: pointer; padding: 4px; display: grid; place-items: center; flex: none; }
 .fb.on { color: #f59e0b; } .fb.on .ico { fill: currentColor; }
+.sub-r { display: flex; align-items: center; gap: 6px; flex: none; }
+.fb.calcbtn { color: var(--mu); padding: 6px; border-radius: 10px; } .fb.calcbtn:active { background: var(--inp); }
 .qt { font-size: 1.35rem; font-weight: 800; line-height: 1.35; margin: .4rem 0 1.2rem; white-space: pre-wrap; overflow-wrap: anywhere; letter-spacing: 0; }
 .qimg { max-width: 100%; max-height: 300px; border-radius: 18px; display: block; margin: .6rem 0 1rem; background: #fff; border: 2px solid var(--br); }
 .opts { display: grid; gap: .75rem; }
@@ -446,3 +448,55 @@ details > summary { cursor: pointer; list-style: none; } details > summary::-web
 .fold-sub[open] > summary .caret { transform: rotate(90deg); }
 .fold-sub > .fold-body { padding: 0 12px 12px; }
 @media (prefers-reduced-motion: reduce) { .fold > summary .caret, .fold-sub > summary .caret { transition: none; } }
+
+/* ---------- Calculator (build 28) ---------- */
+html.calc-lock, html.calc-lock body { overflow: hidden; }
+.calc-back { position: fixed; inset: 0; z-index: 85; display: flex; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.calc-scrim { position: fixed; inset: 0; background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .16s cubic-bezier(.4, 0, 1, 1); }
+.calc-back.open .calc-scrim { opacity: 1; transition: opacity .22s cubic-bezier(.22, 1, .36, 1); }
+.calc-wrap { position: relative; margin: auto; width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+/* Closing is quick and eases in; opening is a little slower and eases out. (The transition that runs is the one on the state being moved TO.) */
+.calc { width: 100%; height: min(580px, calc(100vh - 150px)); height: min(580px, calc(100dvh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  min-height: 440px; display: flex; flex-direction: column; background: var(--card); color: var(--tx); border: 2px solid var(--edge); border-radius: 26px; box-shadow: 0 6px 0 var(--edge);
+  padding: 16px; outline: none; opacity: 0; transform: translateY(12px) scale(.97); will-change: transform, opacity;
+  transition: transform .16s cubic-bezier(.4, 0, 1, 1), opacity .14s cubic-bezier(.4, 0, 1, 1); }
+.calc-back.open .calc { opacity: 1; transform: none; transition: transform .26s cubic-bezier(.22, 1, .36, 1), opacity .2s cubic-bezier(.22, 1, .36, 1); }
+
+.calc-screen { background: var(--inp); border: 2px solid var(--br); border-radius: 18px; padding: 12px 16px; margin-bottom: 14px; min-height: 100px;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 4px; overflow: hidden; text-align: right; }
+.calc-sub { width: 100%; min-height: 1.5em; color: var(--mu); font-size: .95rem; font-weight: 500; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.calc-main { display: block; width: 100%; font-weight: 800; font-size: 2.5rem; line-height: 1.2; white-space: nowrap; overflow-x: auto; scrollbar-width: none; color: var(--tx); }
+.calc-main[data-size="m"] { font-size: 2rem; } .calc-main[data-size="s"] { font-size: 1.55rem; } .calc-main[data-size="xs"] { font-size: 1.2rem; }
+.calc-sub::-webkit-scrollbar, .calc-main::-webkit-scrollbar { display: none; }
+.calc-screen.bad .calc-sub { color: var(--no); font-weight: 700; }
+
+.calc-keys { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 10px; padding-bottom: 4px; }
+.calc-key { appearance: none; margin: 0; padding: 0; min-height: 0; display: grid; place-items: center; cursor: pointer; font: 800 clamp(1.15rem, 5vw, 1.5rem)/1 var(--font); color: var(--tx);
+  background: var(--card); border: 2px solid var(--edge); border-radius: 18px; box-shadow: 0 4px 0 var(--edge); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  transition: transform .08s ease, box-shadow .08s ease; }
+.calc-key:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+.calc-key.fn { background: var(--inp); font-size: clamp(1rem, 4.2vw, 1.2rem); }
+.calc-key.ac { color: var(--no); }
+.calc-key.op { background: var(--blue); color: var(--on-blue); font-size: clamp(1.4rem, 6vw, 1.8rem); }
+.calc-key.eq { background: var(--yel); color: #0f172a; grid-column: span 3; font-size: clamp(1.4rem, 6vw, 1.8rem); }
+
+/* The close button: a white disc under the keypad, red on hover and while pressed. */
+.calc-x { flex: none; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #0f172a; display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28); touch-action: manipulation; -webkit-tap-highlight-color: transparent; opacity: 0; transform: translateY(10px) scale(.9);
+  transition: opacity .14s cubic-bezier(.4, 0, 1, 1), transform .16s cubic-bezier(.4, 0, 1, 1), background-color .15s ease, color .15s ease; }
+.calc-back.open .calc-x { opacity: 1; transform: none;
+  transition: opacity .2s cubic-bezier(.22, 1, .36, 1) .05s, transform .26s cubic-bezier(.22, 1, .36, 1) .05s, background-color .15s ease, color .15s ease; }
+.calc-x .ico { width: 24px; height: 24px; stroke-width: 2.6; }
+.calc-x:hover, .calc-x:active { background: #dc2626; color: #fff; }
+.calc-back.open .calc-x:active { transform: scale(.92); transition-delay: 0s; }
+
+/* Short screens (a phone on its side): smaller keys, and the whole thing scrolls if it still doesn't fit */
+@media (max-height: 520px) {
+  .calc { height: auto; min-height: 0; padding: 12px; }
+  .calc-screen { min-height: 74px; padding: 8px 14px; margin-bottom: 10px; }
+  .calc-main { font-size: 1.8rem; } .calc-main[data-size="m"] { font-size: 1.5rem; } .calc-main[data-size="s"] { font-size: 1.25rem; } .calc-main[data-size="xs"] { font-size: 1.05rem; }
+  .calc-keys { flex: none; grid-template-rows: repeat(6, 38px); gap: 8px; }
+}
+/* Very narrow phones */
+@media (max-width: 340px) { .calc { padding: 12px; } .calc-keys { gap: 8px; } }
