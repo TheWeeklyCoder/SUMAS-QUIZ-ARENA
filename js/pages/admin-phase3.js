@@ -4,8 +4,8 @@ import {
 } from "../firebase.js";
 import { esc, fmtDateTime, toMillis, slug, naira, debounce, downloadText } from "../lib/util.js";
 import { parseSet, SAMPLE_JSON, SAMPLE_CSV } from "../lib/parse.js";
-import { tState, gradeEntries, hallRows, toLocalInput, fromLocalInput, isHttpsUrl } from "../lib/tournament.js";
-import { avatar, badge, confirmBox, sheet, toast, copyText } from "../ui.js";
+import { tState, gradeEntries, hallRows, toLocalInput, fromLocalInput, isHttpsUrl, participantRows, filterRows, countRows, participantsCsv } from "../lib/tournament.js";
+import { avatar, badge, confirmBox, sheet, toast, copyText, skeleton } from "../ui.js";
 import { handleError } from "../net.js";
 import { shareLink } from "../share.js";
 
@@ -29,10 +29,11 @@ export async function tournamentsTab(body, ctx) {
 
   body.innerHTML = `<div class="stack-l"><div class="row between"><p class="muted" style="margin:0">${list.length} tournament${list.length === 1 ? "" : "s"}</p><button class="btn primary small" id="new">New tournament</button></div>
     ${list.length ? list.map((t) => { const s = tState(t); return `<section class="card stack-s" data-t="${esc(t.id)}">
-      <div class="row between wrap"><div><h2 style="margin:0">${esc(t.title)}</h2><p class="muted small" style="margin:0">${esc(t.sponsorName || "No sponsor")} · ${t.count || 0} questions · top ${t.winnerCount || 3} win</p>
+      <div class="row between wrap"><div><h2 style="margin:0">${esc(t.title)}</h2><p class="muted small" style="margin:0">${esc(t.sponsorName || "No sponsor")} · ${t.count || 0} questions · top ${t.winnerCount || 3} win${t.entryCount != null ? ` · ${t.entryCount} took part` : ""}</p>
         <p class="muted small" style="margin:0">${fmtDateTime(t.startsAtMs)} to ${fmtDateTime(t.endsAtMs)}</p></div>${label(t)}</div>
       <div class="row wrap" style="gap:8px"><button class="btn small" data-a="edit">Edit</button><button class="btn small" data-a="questions">${t.count ? "Replace questions" : "Add questions"}</button>
         ${s === "draft" ? '<button class="btn small primary" data-a="publish">Publish</button>' : s === "upcoming" ? '<button class="btn small" data-a="unpublish">Unpublish</button>' : ""}
+        ${["open", "closed", "graded"].includes(s) ? '<button class="btn small" data-a="people">Who took part</button>' : ""}
         ${["closed", "graded"].includes(s) ? `<button class="btn small ${s === "closed" ? "primary" : ""}" data-a="grade">${s === "graded" ? "Re-grade" : "Grade now"}</button>` : ""}
         ${s === "graded" ? '<button class="btn small gold" data-a="hall">Hall of Fame</button>' : ""}
         ${s !== "draft" ? '<button class="btn small" data-a="share">Share link</button>' : ""}
@@ -42,7 +43,7 @@ export async function tournamentsTab(body, ctx) {
   body.querySelector("#new").onclick = () => form(null);
   body.querySelectorAll("[data-t]").forEach((sec) => {
     const t = list.find((x) => x.id === sec.dataset.t);
-    sec.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => ({ edit: () => form(t), questions: () => questions(t), publish: () => setStatus(t, "published"), unpublish: () => setStatus(t, "draft"), grade: () => grade(t), hall: () => hall(t), delete: () => remove(t), share: () => shareLink({ title: t.title, text: `🏆 "${t.title}" is on SUMAS Quiz Arena${t.prizeText && t.prizeText.toLowerCase() !== "none" ? ` with a prize: ${t.prizeText}` : ""}. Opens ${fmtDateTime(t.startsAtMs)}. Tap the link, log in and play:`, path: `/tournament/${t.id}` }) }[b.dataset.a]())));
+    sec.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => ({ edit: () => form(t), questions: () => questions(t), publish: () => setStatus(t, "published"), unpublish: () => setStatus(t, "draft"), grade: () => grade(t), people: () => participants(t), hall: () => hall(t), delete: () => remove(t), share: () => shareLink({ title: t.title, text: `🏆 "${t.title}" is on SUMAS Quiz Arena${t.prizeText && t.prizeText.toLowerCase() !== "none" ? ` with a prize: ${t.prizeText}` : ""}. Opens ${fmtDateTime(t.startsAtMs)}. Tap the link, log in and play:`, path: `/tournament/${t.id}` }) }[b.dataset.a]())));
   });
 
   function form(t) {
@@ -150,6 +151,47 @@ export async function tournamentsTab(body, ctx) {
         <button class="btn block" data-c>Close</button></div>`, { title: "Graded" });
       sh.el.querySelector("[data-c]").onclick = sh.close; refresh();
     } catch (e) { fail(e); }
+  }
+
+  /** Everyone who took part. After grading this is one read (the saved standings); before grading it reads each entry and nickname. */
+  async function participants(t) {
+    const s = sheet(`<div class="stack"><div id="pp">${skeleton(2)}</div></div>`, { title: "Who took part" });
+    const box = s.el.querySelector("#pp");
+    let rows = null;
+    try {
+      if (t.status === "graded") {
+        const top = await getDoc(doc(db, "tournaments", t.id, "results", "top")).catch(() => null);
+        if (top && top.exists()) rows = participantRows({ top: top.data() });
+      }
+      if (!rows) {
+        const eSnap = await getDocs(query(collection(db, "tournaments", t.id, "entries"), limit(2000)));
+        const entries = eSnap.docs.map((d) => ({ uid: d.id, mode: d.data().mode, submittedAt: toMillis(d.data().submittedAt) }));
+        const nicks = {};
+        for (const part of chunk(entries, 25)) await Promise.all(part.map(async (e) => { nicks[e.uid] = (await nickOf(e.uid)).nick; }));
+        rows = participantRows({ entries, nicks });
+        if (eSnap.size >= 2000) toast("Showing the first 2000 entries", "bad");
+      }
+    } catch (e) { box.innerHTML = '<p class="muted">Couldn\'t load the list. Check your connection and try again.</p>'; fail(e); return; }
+
+    const n = countRows(rows), graded = rows.some((r) => r.score !== null);
+    let q = "", shown = 50;
+    box.innerHTML = `<div class="stack">
+      <p style="margin:0"><strong>${n.all}</strong> ${n.all === 1 ? "player" : "players"} took part: ${n.prize} in prize mode, ${n.fun} in fun mode.</p>
+      ${graded ? "" : '<p class="small muted" style="margin:0">Scores and ranks appear here after you tap "Grade now".</p>'}
+      ${n.all ? '<input id="pq" type="search" placeholder="Search a nickname" aria-label="Search a nickname" autocomplete="off">' : '<p class="muted" style="margin:0">Nobody has entered yet.</p>'}
+      <div id="pl" class="list"></div><div id="pm"></div>
+      <div class="row wrap" style="justify-content:space-between">${n.all ? '<button class="btn" id="pcsv">Download list (CSV)</button>' : "<span></span>"}<button class="btn ghost" data-c>Close</button></div></div>`;
+    box.querySelector("[data-c]").onclick = s.close;
+    const list = box.querySelector("#pl"), more = box.querySelector("#pm");
+    const paint = () => {
+      const f = filterRows(rows, q);
+      list.innerHTML = f.length ? f.slice(0, shown).map((r) => `<div class="item"><strong style="min-width:30px">${r.rank ?? ""}</strong><div class="grow"><strong>@${esc(r.nick)}</strong><div class="meta">${r.mode === "prize" ? "Prize mode" : "Fun mode"}${r.at ? " · " + fmtDateTime(r.at) : ""}</div></div>${r.score !== null ? `<strong>${r.score}/${r.total}</strong>` : ""}</div>`).join("") : '<p class="muted small" style="margin:0">No one matches that name.</p>';
+      more.innerHTML = f.length > shown ? `<button class="btn ghost block" id="pmore">Show more (${f.length - shown} left)</button>` : "";
+      more.querySelector("#pmore")?.addEventListener("click", () => { shown += 50; paint(); });
+    };
+    paint();
+    box.querySelector("#pq")?.addEventListener("input", debounce((e) => { q = e.target.value; shown = 50; paint(); }, 150));
+    box.querySelector("#pcsv")?.addEventListener("click", () => downloadText(`${slug(t.title) || "tournament"}-participants.csv`, "\ufeff" + participantsCsv(rows), "text/csv"));
   }
 
   async function hall(t) {

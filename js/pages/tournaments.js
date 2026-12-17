@@ -13,6 +13,7 @@ import { esc, short, fmtDateTime, fmtDur, ls, toMillis, settle, optimizeImg } fr
 import { avatar, badge, confirmBox, hint, icon, lockedCard, skeleton, toast } from "../ui.js";
 import { handleError, isOnline } from "../net.js";
 import { shareLink } from "../share.js";
+import { showBadge } from "../badge.js";
 
 const LETTERS = "ABCDEF";
 const norm = (id, d) => ({ id, ...d, startsAtMs: toMillis(d.startsAt), endsAtMs: toMillis(d.endsAt), winnerCount: d.winnerCount || 3 });
@@ -116,6 +117,7 @@ export async function tournamentPage(ctx) {
     ${hint("Questions are the same for everyone but shuffled per student. Your answers are saved only when you submit.", "info")}</div>`;
 
   ctx.view.querySelector("#shr")?.addEventListener("click", () => shareLink({ title: t.title, text: `🏆 "${t.title}" is on SUMAS Quiz Arena${t.prizeText && t.prizeText.toLowerCase() !== "none" ? ` with a prize: ${t.prizeText}` : ""}. Opens ${fmtDateTime(t.startsAtMs)}. Tap the link, log in and play:`, path: `/tournament/${tid}` }));
+  ctx.view.querySelector("#badge")?.addEventListener("click", () => showBadge({ t, result, nick: state.profile?.nickname, paid }));
   if (st === "upcoming" || (st === "open" && !entry)) {
     const timer = setInterval(() => {
       if (!ctx.alive()) return clearInterval(timer);
@@ -137,11 +139,13 @@ function resultHtml(t, entry, result, paid) {
   if (!result) return '<div class="card center stack-s"><h2 style="margin:0">Your result isn\'t ready</h2><p class="muted" style="margin:0">We graded this tournament but couldn\'t find your result yet. Please check again shortly or message us.</p></div>';
   const winner = !!result.winner;
   const claim = waLink(`Prize claim\nTournament: ${t.title}\nNickname: @${state.profile.nickname}\nPlace: ${result.rank}\n\nMy full name:\nMy phone number:`);
-  return `<div class="card ${winner ? "gold" : "accent"} stack-s center">${winner ? `<div style="color:var(--gold)">${icon("trophy", "lg")}</div><h2 style="margin:0">Congratulations, you won!</h2>` : '<h2 style="margin:0">Your result</h2>'}
+  const card = `<div class="card ${winner ? "gold" : "accent"} stack-s center">${winner ? `<div style="color:var(--gold)">${icon("trophy", "lg")}</div><h2 style="margin:0">Congratulations, you won!</h2>` : '<h2 style="margin:0">Your result</h2>'}
     <div class="price">${result.score} / ${result.total}</div>
     ${paid ? `<p style="margin:0">You placed <strong>#${result.rank} of ${result.of}</strong> ${result.mode === "prize" ? "prize-mode" : "fun-mode"} players.</p>` : `<p class="muted small" style="margin:0">${result.mode === "prize" ? "Prize mode" : "Fun mode"}</p>`}
     ${winner ? `<p class="small" style="margin:0">To claim <strong>${esc(t.prizeText || "your prize")}</strong>, message us on WhatsApp with your full name and phone number. We only ask winners for these.</p>
       <a class="btn gold" href="${esc(claim)}" target="_blank" rel="noopener">Claim on WhatsApp</a>` : ""}</div>`;
+  return `${card}<button class="btn primary block" id="badge" type="button" style="margin-top:12px">${icon("share", "sm")} Share my badge</button>
+    <p class="small muted center" style="margin:6px 0 0">A picture of your result to send to friends.</p>`;
 }
 
 async function paidExtras(ctx, box, t, entry, result) {
