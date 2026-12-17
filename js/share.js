@@ -24,6 +24,21 @@ export const copyLink = async (path) => {
 export const shareResult = ({ score, total, percent, title }) =>
   send(`${NAME} result`, `I scored ${score}/${total} (${percent}%) on ${title} with ${NAME}. Think you can beat me? 🏆`, appUrl());
 
+/** Share a picture through the phone's share sheet (WhatsApp, Status...). Returns "shared", "cancelled" or "unsupported" (desktop, older phones). */
+export async function shareImage({ blob, name, text, title }) {
+  try {
+    const file = new File([blob], name, { type: blob.type || "image/png" });
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) return "unsupported";
+    await navigator.share({ files: [file], title, text: text + (appUrl() ? " " + appUrl() : "") });
+    return "shared";
+  } catch (e) { return e && e.name === "AbortError" ? "cancelled" : "unsupported"; }
+}
+/** Save a picture or file with a normal download. */
+export function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob), a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
 const LINES = [
   `📚 Studying just got easier! Practice question banks with instant explanations and progress tracking on ${NAME}:`,
   `Exam coming up? 📝 Practise on ${NAME}. It works offline and installs on your phone:`,
