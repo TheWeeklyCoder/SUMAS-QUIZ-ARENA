@@ -62,3 +62,40 @@ export function countdown(ms) {
 
 /** Only real https links are allowed for Selar products. */
 export const isHttpsUrl = (u) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
+
+/* ---------- who took part (admin) ---------- */
+/**
+ * One list of everyone who took part.
+ * top: the standings saved when the tournament was graded { prize:[{uid,nick,score,total,rank}], fun:[...] }, or null.
+ * entries: [{ uid, mode, submittedAt(ms) }] and nicks: { uid: nickname }, used before grading (then there are no scores yet).
+ */
+export function participantRows({ top = null, entries = [], nicks = {} } = {}) {
+  const when = new Map(entries.map((e) => [e.uid, e.submittedAt || 0]));
+  if (top && ((top.prize || []).length || (top.fun || []).length)) {
+    const mk = (mode) => (top[mode] || []).map((r) => ({ uid: r.uid, nick: r.nick || nicks[r.uid] || String(r.uid).slice(0, 6), mode, score: r.score, total: r.total, rank: r.rank, at: when.get(r.uid) || 0 }));
+    return [...mk("prize"), ...mk("fun")];
+  }
+  return entries
+    .map((e) => ({ uid: e.uid, nick: nicks[e.uid] || String(e.uid).slice(0, 6), mode: e.mode === "prize" ? "prize" : "fun", score: null, total: null, rank: null, at: e.submittedAt || 0 }))
+    .sort((a, b) => a.at - b.at || a.nick.localeCompare(b.nick));
+}
+
+/** Keeps the rows whose nickname contains what was typed (ignores capitals and a leading @). */
+export function filterRows(rows, q) {
+  const s = String(q || "").trim().replace(/^@/, "").toLowerCase();
+  return s ? rows.filter((r) => String(r.nick).toLowerCase().includes(s)) : rows;
+}
+
+export const countRows = (rows) => ({ all: rows.length, prize: rows.filter((r) => r.mode === "prize").length, fun: rows.filter((r) => r.mode !== "prize").length });
+
+const csvCell = (v) => {
+  let s = v == null ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;                  // a nickname such as =SUM(...) must not run as a formula in Excel
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+/** The list as a CSV file (opens in Excel or Google Sheets). Nicknames only: no emails or phone numbers. */
+export function participantsCsv(rows) {
+  const head = ["Rank", "Nickname", "Mode", "Score", "Out of", "Submitted"];
+  const body = rows.map((r) => [r.rank ?? "", r.nick, r.mode === "prize" ? "Prize" : "Fun", r.score ?? "", r.total ?? "", r.at ? new Date(r.at).toISOString() : ""]);
+  return [head, ...body].map((r) => r.map(csvCell).join(",")).join("\r\n");
+}

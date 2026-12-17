@@ -9,6 +9,13 @@
 // u = { level, paid, free, admin }  (free = free access is switched on for everyone)
 export const RELEASES = [
   {
+    id: "2026-12-17", at: "2026-12-17", title: "New: tournament badges",
+    items: [
+      { icon: "trophy", title: "Share your result", text: "After a tournament is graded, open it and tap Share my badge. You get a picture of your score to send to friends or post on your status.", show: () => true },
+      { icon: "shield", title: "Who took part (admin)", text: "In Admin > Tournaments, tap Who took part to see every player, search names and download the list.", show: (u) => u.admin },
+    ],
+  },
+  {
     id: "2026-12-16", at: "2026-12-15", title: "New: calculator",
     items: [
       { icon: "calc", title: "Calculator", text: "A simple calculator for maths, chemistry and physics questions. Open it from Home, or from the calculator button above a question in a practice quiz.", show: () => true },
