@@ -1,6 +1,6 @@
 // Service worker: makes the app shell work offline. Firestore does its own offline caching.
 // Bump VERSION whenever you deploy changes, so installed apps pick up the new files.
-const VERSION = "sumas-v30";
+const VERSION = "sumas-v31";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/styles.css", "content/quotes.json",
   "fonts/poppins-regular.woff", "fonts/poppins-medium.woff", "fonts/poppins-bold.woff", "fonts/naira-regular.woff", "fonts/naira-medium.woff", "fonts/naira-bold.woff",
@@ -8,7 +8,7 @@ const SHELL = [
   "js/app.js", "js/auth.js", "js/cache.js", "js/config.js", "js/data.js", "js/firebase-config.js", "js/firebase.js", "js/imagetools.js",
   "js/net.js", "js/activity.js", "js/sessionlog.js", "js/theme.js", "js/router.js", "js/state.js", "js/terms.js", "js/ui.js", "js/tour.js", "js/avatars.js", "js/pages/admin-avatars.js", "js/pages/admin-quotes.js", "js/pages/admin-manual.js", "js/qview.js", "js/sound.js", "js/share.js", "js/lib/symbols.js", "js/pages/admin-sets.js",
   "js/lib/analyse.js", "js/lib/tournament.js", "js/lib/lobby.js", "js/lib/stats.js", "js/lib/parse.js", "js/lib/plans.js", "js/lib/quiz.js", "js/lib/util.js",
-  "js/pages/admin.js", "js/pages/admin-images.js", "js/pages/admin-tools.js", "js/pages/admin-phase3.js", "js/pages/tournaments.js", "js/pages/matches.js", "js/pages/admin-lobbies.js", "js/pages/playengine.js", "js/pages/store.js", "js/pages/leaderboard.js", "js/pages/arena.js", "js/pages/auth.js", "js/pages/home.js", "js/pages/onboarding.js",
+  "js/pages/admin.js", "js/pages/admin-images.js", "js/pages/admin-tools.js", "js/pages/admin-inventory.js", "js/lib/inventory.js", "js/lib/pdf.js", "js/pages/admin-phase3.js", "js/pages/tournaments.js", "js/pages/matches.js", "js/pages/admin-lobbies.js", "js/pages/playengine.js", "js/pages/store.js", "js/pages/leaderboard.js", "js/pages/arena.js", "js/pages/auth.js", "js/pages/home.js", "js/pages/onboarding.js",
   "js/pages/plans.js", "js/pages/practice.js", "js/pages/profile.js", "js/pages/progress.js", "js/pages/quiz.js",
 ];
 
