@@ -19,7 +19,7 @@ import { cacheDel } from "../cache.js";
 import { LEVELS, levelLabel, bankLevel } from "../lib/levels.js";
 import { affPct, commissionOf, moneyOn } from "../lib/affiliate.js";
 
-const TABS = [["payments", "Payments"], ["users", "Users"], ["banks", "Banks & sets"], ["images", "Images"], ["avatars", "Pictures"], ["quotes", "Quotes"], ["analyse", "Analysis"], ["activity", "Activity"], ["terms", "Terms"], ["backup", "Backup"], ["lobbies", "Matches"], ["tournaments", "Tournaments"], ["products", "Products"], ["sponsors", "Sponsors"], ["revenue", "Revenue"], ["library", "Library"], ["affiliates", "Affiliates"], ["settings", "Settings"]];
+const TABS = [["payments", "Payments"], ["users", "Users"], ["banks", "Banks & sets"], ["images", "Images"], ["avatars", "Pictures"], ["quotes", "Quotes"], ["analyse", "Analysis"], ["activity", "Activity"], ["terms", "Terms"], ["backup", "Backup"], ["inventory", "Inventory"], ["lobbies", "Matches"], ["tournaments", "Tournaments"], ["products", "Products"], ["sponsors", "Sponsors"], ["revenue", "Revenue"], ["library", "Library"], ["affiliates", "Affiliates"], ["settings", "Settings"]];
 
 export default async function admin(ctx) {
   const tab = TABS.some(([k]) => k === ctx.params.tab) ? ctx.params.tab : "payments";
@@ -34,7 +34,7 @@ export default async function admin(ctx) {
     lobbies: async (b, c) => (await import("./admin-lobbies.js")).lobbiesTab(b, c),
     affiliates: async (b, c) => (await import("./admin-affiliates.js")).affiliatesTab(b, c),
     tournaments: async (b, c) => (await import("./admin-phase3.js")).tournamentsTab(b, c), products: async (b, c) => (await import("./admin-phase3.js")).productsTab(b, c), sponsors: async (b, c) => (await import("./admin-sponsors.js")).sponsorsTab(b, c), revenue: async (b, c) => (await import("./admin-revenue.js")).default(b, c), library: async (b, c) => (await import("./admin-library.js")).default(b, c),
-    terms: async (b, c) => (await import("./admin-tools.js")).termsTab(b, c), backup: async (b, c) => (await import("./admin-tools.js")).backupTab(b, c), settings: settingsTab }[tab])(body, ctx); }
+    inventory: async (b, c) => (await import("./admin-inventory.js")).default(b, c), terms: async (b, c) => (await import("./admin-tools.js")).termsTab(b, c), backup: async (b, c) => (await import("./admin-tools.js")).backupTab(b, c), settings: settingsTab }[tab])(body, ctx); }
   catch (e) {
     console.error(e);
     if (!ctx.alive()) return;
