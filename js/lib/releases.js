@@ -9,6 +9,12 @@
 // u = { level, paid, free, admin }  (free = free access is switched on for everyone)
 export const RELEASES = [
   {
+    id: "2026-12-24", at: "2026-12-24", title: "New: content inventory",
+    items: [
+      { icon: "shield", title: "Inventory sheet (admin)", text: "In Admin > Inventory, download a PDF of every bank, set, topic, study document and Selar product, and keep a checklist of banks still to make.", show: (u) => u.admin },
+    ],
+  },
+  {
     id: "2026-12-17", at: "2026-12-17", title: "New: tournament badges",
     items: [
       { icon: "trophy", title: "Share your result", text: "After a tournament is graded, open it and tap Share my badge. You get a picture of your score to send to friends or post on your status.", show: () => true },
